@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Công Cụ Hỗ Trợ Soạn Đề - Thầy Trần Văn Ánh</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* MÀU SẮC CHỦ ĐẠO */
+        :root { 
+            --primary-color: #009688; 
+            --bg-color: #e0f2f1; /* Xanh ngọc nhạt */
+            --editor-bg: #1e1e1e; 
+            --editor-text: #d4d4d4; 
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Roboto', sans-serif; background-color: var(--bg-color); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* HEADER (Đã sửa lỗi vỡ khung) */
+        .header { 
+            background: linear-gradient(135deg, #009688 0%, #004d40 100%); 
+            color: white; 
+            padding: 8px 15px; 
+            min-height: 60px; height: auto; 
+            display: flex; justify-content: space-between; align-items: center; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2); 
+            z-index: 10; flex-shrink: 0; 
+        }
+        .header-title { display: flex; align-items: center; gap: 12px; }
+        .header-logo-img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.8); }
+        .header-info h1 { margin: 0; font-size: 18px; line-height: 1.2; font-weight: 700; }
+        .badge-cv23 { background: #ffca28; color: #333; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; display: inline-block; margin-top: 3px; }
+
+        .main-wrapper { display: flex; flex: 1; overflow: hidden; position: relative; }
+        
+        /* KHUNG NHẬP CODE (Trái) */
+        .editor-panel { width: 45%; display: flex; flex-direction: column; background: var(--editor-bg); border-right: 1px solid #333; }
+        .panel-toolbar { padding: 8px 15px; background: #2d2d2d; color: #ccc; font-size: 11px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #3e3e3e; }
+        textarea#latexInput { flex: 1; background: var(--editor-bg); color: var(--editor-text); border: none; padding: 15px; font-family: 'Source Code Pro', monospace; font-size: 13px; line-height: 1.5; resize: none; outline: none; }
+        
+        /* KHUNG XEM TRƯỚC (Phải) - Đã sửa nền đẹp hơn */
+        .preview-panel { 
+            flex: 1; 
+            background-color: #e0f2f1; /* Đồng bộ màu xanh ngọc nhạt */
+            background-image: radial-gradient(#b2dfdb 1px, transparent 1px); /* Họa tiết chấm bi mờ rất nhẹ */
+            background-size: 20px 20px; 
+            padding: 20px; 
+            overflow-y: auto; 
+            -webkit-overflow-scrolling: touch; 
+            display: flex;             /* Căn giữa tờ giấy */
+            justify-content: center;   /* Căn giữa tờ giấy */
+        }
+        
+        /* TỜ GIẤY A4 - Thêm hiệu ứng nổi khối */
+        .paper-a4 { 
+            background: white; 
+            width: 100%; max-width: 210mm; min-height: 297mm; 
+            padding: 15mm; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15); /* Bóng đổ sâu hơn */
+            border-radius: 2px;
+            font-family: 'Times New Roman', serif !important; 
+            font-size: 14pt; line-height: 1.4; color: black; 
+            margin-bottom: 50px; /* Để chừa chỗ lăn chuột */
+        }
+        .paper-a4 * { font-family: 'Times New Roman', serif !important; }
+
+        .fab-btn { position: absolute; bottom: 25px; right: 25px; background: var(--primary-color); color: white; width: 55px; height: 55px; border-radius: 50%; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3); cursor: pointer; font-size: 24px; display: flex; align-items: center; justify-content: center; z-index: 100; transition: transform 0.2s; }
+        .fab-btn:active { transform: scale(0.9); }
+
+        /* RESPONSIVE CHO ĐIỆN THOẠI */
+        @media (max-width: 768px) {
+            body { height: auto; overflow: auto; display: block; }
+            .header { position: sticky; top: 0; width: 100%; }
+            .main-wrapper { flex-direction: column; height: auto; overflow: visible; }
+            .editor-panel { width: 100%; height: 300px; border-right: none; border-bottom: 4px solid #009688; }
+            .preview-panel { width: 100%; height: auto; padding: 10px; background: #eee; display: block; } /* Mobile về lại nền xám nhẹ cho tách biệt */
+            .paper-a4 { padding: 15px; width: 100%; min-height: 400px; font-size: 14px; box-shadow: none; margin-bottom: 0; }
+            .fab-btn { position: fixed; bottom: 20px; right: 20px; opacity: 0.9; }
+        }
+
+        /* FORMAT CÂU HỎI */
+        .exam-question { margin-bottom: 15px; text-align: justify; }
+        .q-label { font-weight: bold; color: #000; }
+        .choices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; margin-top: 5px; margin-left: 10px; }
+        @media (max-width: 480px) { .choices-grid { grid-template-columns: 1fr; } }
+        
+        .tf-container { margin: 10px 0; overflow-x: auto; }
+        table.tf-table { width: 100%; border-collapse: collapse; min-width: 100%; }
+        table.tf-table th, table.tf-table td { border: 1px solid #000; padding: 5px 8px; vertical-align: middle; }
+        table.tf-table th { background: #f0f0f0; text-align: center; font-weight: bold; white-space: nowrap;}
+        table.tf-table td:last-child { width: 50px; text-align: center; }
+        .short-ans { margin-top: 8px; padding: 8px; border: 1px dashed #000; background: #fffde7; display: block; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-title">
+            <img src="avatar.jpg" alt="Logo" class="header-logo-img" onerror="this.style.display='none'">
+            <div class="header-info">
+                <h1>Tool Thầy Ánh</h1>
+                <div class="badge-cv23">Chuẩn CV23 Nghệ An</div>
+            </div>
+        </div>
+        <div style="font-size:12px; font-weight: 500; text-align:right;">
+            <div>GV Toán Tin</div>
+            <div style="font-size:10px; opacity:0.8;">V5.2 Desktop UI</div>
+        </div>
+    </div>
+
+    <div class="main-wrapper">
+        <div class="editor-panel">
+            <div class="panel-toolbar">
+                <span>CODE LATEX</span>
+                <span style="cursor:pointer; color:#ef5350;" onclick="document.getElementById('latexInput').value=''">[ Xóa ]</span>
+            </div>
+            <textarea id="latexInput" placeholder="Dán code vào đây..."></textarea>
+        </div>
+        <div class="preview-panel">
+            <div class="paper-a4" id="previewBox">
+                <div style="text-align:center; color:#999; margin-top:50px; font-style:italic;">
+                    Kết quả hiển thị tại đây...<br>(Đã hỗ trợ MathJax)
+                </div>
+            </div>
+        </div>
+        <button class="fab-btn" onclick="convert()">▶</button>
+    </div>
+
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+
+        function convert() {
+            var input = document.getElementById('latexInput').value;
+            if(!input.trim()) return;
+
+            var html = input.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            html = html.replace(/\$(.*?)\$/g, "$\\color{#b71c1c}{$1}$");
+
+            html = html.replace(/\\begin{ex}/g, "<div class='exam-question'><span class='q-label'>Câu hỏi:</span> ")
+                       .replace(/\\end{ex}/g, "</div>");
+
+            html = html.replace(/\\choice\s*\{([^{}]*)\}\s*\{([^{}]*)\}\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, 
+                "<div class='choices-grid'>" +
+                "<div class='choice-item'><b>A.</b> $1</div>" +
+                "<div class='choice-item'><b>B.</b> $2</div>" +
+                "<div class='choice-item'><b>C.</b> $3</div>" +
+                "<div class='choice-item'><b>D.</b> $4</div>" +
+                "</div>"
+            );
+
+            html = html.replace(/\\choiceTF\s*\{([^{}]*)\}\s*\{([^{}]*)\}\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, function(match, c1, c2, c3, c4) {
+                function cleanTF(content) { return content.replace(/\\True/g, "").replace(/\\False/g, "").trim(); }
+                var rows = "<tr><td>" + cleanTF(c1) + "</td><td></td></tr>" +
+                           "<tr><td>" + cleanTF(c2) + "</td><td></td></tr>" +
+                           "<tr><td>" + cleanTF(c3) + "</td><td></td></tr>" +
+                           "<tr><td>" + cleanTF(c4) + "</td><td></td></tr>";
+                return "<div class='tf-container'><table class='tf-table'><thead><tr><th>Mệnh đề</th><th>Đ/S</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
+            });
+
+            html = html.replace(/\\shortans\{([^{}]*)\}/g, "<div class='short-ans'>Đáp án: [ $1 ]</div>");
+            html = html.replace(/\n/g, "<br>");
+
+            var previewBox = document.getElementById('previewBox');
+            previewBox.innerHTML = html;
+
+            if (window.MathJax) {
+                MathJax.typesetPromise([previewBox]).then(() => {}).catch((err) => console.log(err));
+            }
+        }
+    </script>
+</body>
+</html>
